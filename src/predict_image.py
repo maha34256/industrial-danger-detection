@@ -1,23 +1,21 @@
+from ultralytics import YOLO
+import joblib
+from playsound import playsound
+from utils import extract_features
 import cv2
-import numpy as np
-from tensorflow.keras.models import load_model
 
-model = load_model(r"D:\Industrial safety AI\industrial-danger-detection\models\danger_classifier.h5")
+yolo_model = YOLO("src/runs/classify/train/weights/best.pt")
+dt_model = joblib.load("models/safety_decision_tree.pkl")
 
-img_path = r"D:\Industrial safety AI\industrial-danger-detection\data\train\danger\danger - a eperson fell down .png"  # put a new image here
-img = cv2.imread(img_path)
+img = cv2.imread("data/val/danger/danger fire accident.png")
 
-img_resized = cv2.resize(img, (224, 224))
-img_resized = img_resized / 255.0
-img_resized = np.expand_dims(img_resized, axis=0)
+yolo_result = yolo_model(img)
+features = extract_features(yolo_result)
 
-prediction = model.predict(img_resized)[0][0]
+decision = dt_model.predict([features])[0]
 
-if prediction > 0.5:
-    print("⚠️ DANGER DETECTED")
+if decision == 1:
+    print("🚨 EMERGENCY DETECTED")
+    playsound("alert.wav")
 else:
     print("✅ SAFE ENVIRONMENT")
-
-cv2.imshow("Image", img)
-cv2.waitKey(0)
-cv2.destroyAllWindows()

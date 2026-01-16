@@ -1,0 +1,5 @@
+person,helmet,fire,label
+1,1,0,SAFE
+1,0,0,WARNING
+1,0,1,EMERGENCY
+0,0,1,EMERGENCY

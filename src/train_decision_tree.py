@@ -1,21 +1,18 @@
+import pandas as pd
 from sklearn.tree import DecisionTreeClassifier
 import joblib
 
-X = [
-    [0.9, 0.1],  # high danger
-    [0.8, 0.2],
-    [0.1, 0.9],  # safe
-    [0.2, 0.8]
-]
+# Load data
+data = pd.read_csv("data/decision_data.csv")
 
-y = [
-    1,  # emergency
-    1,
-    0,  # safe
-    0
-]
+X = data[["person", "helmet", "fire"]]
+y = data["label"]
 
+# Train model
 model = DecisionTreeClassifier()
 model.fit(X, y)
 
-joblib.dump(model, "models/safety_decision_tree.pkl")
+# Save model
+joblib.dump(model, "models/decision_tree.pkl")
+
+print("✅ Decision Tree trained & saved")

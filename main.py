@@ -1,29 +1,30 @@
-from ultralytics import YOLO
-import winsound   # ✅ REQUIRED FOR SOUND
+from src.detection import detect_objects
+from src.features import extract_features
+import joblib
+import winsound
 
-# Load trained YOLO classification model
-model = YOLO("runs/classify/train/weights/best.pt")
+# Load Decision Tree
+dt_model = joblib.load("models/decision_tree.pkl")
 
 # Test image
-img_path = r"data/val/danger/danger fire accident.png"
+image_path = r"data/val/danger/danger fire accident.png"
 
-# Run prediction
-results = model(img_path)
+# Step 1: Detect
+detections = detect_objects(image_path)
+print("Detections:", detections)
 
-for r in results:
-    probs = r.probs
-    cls_id = probs.top1
-    confidence = probs.top1conf
-    label = model.names[cls_id]
+# Step 2: Features
+features = extract_features(detections)
+print("Features:", features)
 
-    print(f"Prediction: {label}")
-    print(f"Confidence: {confidence:.2f}")
+# Step 3: Decision
+decision = dt_model.predict([features])[0]
+print("Decision:", decision)
 
-    if label == "danger" and confidence > 0.6:
-        print("🚨 ALERT: DANGEROUS SITUATION DETECTED!")
-
-        # 🔔 ALERT SOUND
-        winsound.Beep(1200, 1500)  # frequency (Hz), duration (ms)
-
-    else:
-        print("✅ Environment looks SAFE")
+# Step 4: Alert
+if decision == "EMERGENCY":
+    winsound.Beep(1500, 2000)
+elif decision == "WARNING":
+    winsound.Beep(1000, 1000)
+else:
+    print("✅ SAFE ENVIRONMENT")
