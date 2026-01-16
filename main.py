@@ -1,47 +1,29 @@
-import cv2
 from ultralytics import YOLO
-import joblib
-from playsound import playsound
+import winsound   # ✅ REQUIRED FOR SOUND
 
-# Import helper function
-from src.utils import extract_features
+# Load trained YOLO classification model
+model = YOLO("runs/classify/train/weights/best.pt")
 
-# ----------------------------
-# Load models
-# ----------------------------
-yolo_model = YOLO("src/runs/classify/train/weights/best.pt")
-decision_model = joblib.load("models/safety_decision_tree.pkl")
+# Test image
+img_path = r"data/val/danger/danger fire accident.png"
 
-# ----------------------------
-# Input image (change path if needed)
-# ----------------------------
-image_path = r"D:\Industrial safety AI\industrial-danger-detection\data\train\danger\danger - a eperson fell down .png"
-image = cv2.imread(image_path)
+# Run prediction
+results = model(img_path)
 
-if image is None:
-    print("❌ Image not found!")
-    exit()
+for r in results:
+    probs = r.probs
+    cls_id = probs.top1
+    confidence = probs.top1conf
+    label = model.names[cls_id]
 
-# ----------------------------
-# Step 1: YOLO Classification
-# ----------------------------
-yolo_results = yolo_model(image)
+    print(f"Prediction: {label}")
+    print(f"Confidence: {confidence:.2f}")
 
-# ----------------------------
-# Step 2: Feature Extraction
-# ----------------------------
-features = extract_features(yolo_results)
+    if label == "danger" and confidence > 0.6:
+        print("🚨 ALERT: DANGEROUS SITUATION DETECTED!")
 
-# ----------------------------
-# Step 3: Decision Tree Prediction
-# ----------------------------
-prediction = decision_model.predict([features])[0]
+        # 🔔 ALERT SOUND
+        winsound.Beep(1200, 1500)  # frequency (Hz), duration (ms)
 
-# ----------------------------
-# Step 4: Action
-# ----------------------------
-if prediction == 1:
-    print("🚨 DANGER DETECTED! ALERT SENT TO MANAGEMENT 🚨")
-    playsound("alert.wav")
-else:
-    print("✅ ENVIRONMENT IS SAFE")
+    else:
+        print("✅ Environment looks SAFE")
